@@ -339,12 +339,28 @@ void Programmer::confChip(ChipInfo *chipInfo)
     confCmd.spareSize = chipInfo->getSpareSize();
     confCmd.bbMarkOff = chipInfo->getBBMarkOffset();
 
+    qDebug() << "ConfCmd{ hal =" << (int)confCmd.hal <<
+        ", pageSize =" << confCmd.pageSize <<
+        ", blockSize =" << confCmd.blockSize <<
+        ", totalSize =" << confCmd.totalSize <<
+        ", spareSize =" << confCmd.spareSize <<
+        ", bbMarkOff =" << (int)confCmd.bbMarkOff << "}";
+
     QObject::connect(&reader, SIGNAL(result(quint64)), this,
         SLOT(confChipCb(quint64)));
 
     writeData.clear();
     writeData.append(reinterpret_cast<const char *>(&confCmd), sizeof(confCmd));
     writeData.append(chipInfo->getHalConf());
+
+#ifndef QT_NO_DEBUG
+    QByteArray asHex = writeData.toHex();
+    for(int i = 2, j = 0; i + j < asHex.size(); i += 2, j++) {
+        asHex.insert(i + j, ' ');
+    }
+    qDebug() << "Programmer::confChip() writeData =" << asHex;
+#endif
+
     reader.init(usbDevName, SERIAL_PORT_SPEED, nullptr, 0,
         reinterpret_cast<const uint8_t *>(writeData.constData()),
         static_cast<uint32_t>(writeData.size()), false, false);

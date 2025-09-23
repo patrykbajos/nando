@@ -4,11 +4,18 @@
  */
 
 #include "serial_port.h"
-#include <boost/bind.hpp>
+#include <QDebug>
 
-SerialPort::SerialPort()
+SerialPort::SerialPort() : QObject(nullptr)
 {
-    timer = timer_ptr(new boost::asio::deadline_timer(ioService));
+    timeoutTimer = new QTimer(this);
+    timeoutTimer->setSingleShot(true);
+    
+    asyncBuffer = nullptr;
+    asyncBufferSize = 0;
+    
+    // Connect timeout timer
+    connect(timeoutTimer, &QTimer::timeout, this, &SerialPort::onTimeout);
 }
 
 SerialPort::~SerialPort()
@@ -18,183 +25,245 @@ SerialPort::~SerialPort()
 
 int SerialPort::write(const char *buf, int size)
 {
-    int ret;
-    boost::system::error_code ec;
+    qDebug() << "SerialPort::write(buf," << size << ")";
 
-    if (!port)
-    {
-        std::cerr << "Port is not opened" << std::endl;
+    if (!serial.isOpen()) {
         return -1;
     }
+    
+    QByteArray data(buf, size);
 
-    if (!size)
-        return 0;
-
-    if (!(ret = port->write_some(boost::asio::buffer(buf, size), ec)))
-    {
-        std::cerr << "Write error: " << ec.message() << std::endl;
-        return -1;
+    QByteArray asHex = data.toHex();
+    for(int i = 2, j = 0; i + j < asHex.size(); i += 2, j++) {
+        asHex.insert(i + j, ' ');
     }
+    qDebug() << asHex;
 
-    return ret;
+    qint64 bytesWritten = serial.write(data);
+    qDebug() << bytesWritten << "bytes written and flushed" << serial.flush(); // Ensure data is written immediately
+    
+    return static_cast<int>(bytesWritten);
 }
 
 int SerialPort::read(char *buf, int size)
 {
-    int ret;
-    boost::system::error_code ec;
+    qDebug() << "SerialPort::read(buf," << size << ")";
 
-    if (!port || !port->is_open())
-    {
+    if (!serial.isOpen()) {
         std::cerr << "Port is not opened" << std::endl;
         return -1;
     }
 
-    if (!(ret = port->read_some(boost::asio::buffer(buf, size), ec)))
-    {
-        std::cerr << "Read error: " << ec.message() << std::endl;
-        return -1;
-    }
+    qint64 bytesRead = serial.read(buf, size);
+    qDebug() << bytesRead << "bytes read";
 
-    return ret;
+    QByteArray asHex = QByteArray(buf, bytesRead).toHex();
+    for(int i = 2, j = 0; i + j < asHex.size(); i += 2, j++) {
+        asHex.insert(i + j, ' ');
+    }
+    qDebug() << asHex;
+
+    return static_cast<int>(bytesRead);
 }
 
 int SerialPort::asyncRead(char *buf, int size, std::function<void(int)> cb)
 {
-    if (!port || !port->is_open())
-    {
-        std::cerr << "Port is not opened" << std::endl;
+    qDebug() << "SerialPort::asyncRead(buf," << size << ")";
+
+    if (!serial.isOpen() || !buf || size <= 0) {
         return -1;
     }
-
+    
+    // Store async read parameters
+    asyncBuffer = buf;
+    asyncBufferSize = size;
     readCb = cb;
-
-    port->async_read_some(boost::asio::buffer(buf, size),
-        boost::bind(&SerialPort::onRead, this, boost::asio::placeholders::error,
-        boost::asio::placeholders::bytes_transferred));
-
-    thread = thread_ptr(new boost::thread(boost::bind(&boost::asio::
-        io_service::run, &ioService)));
-
-    return 0;
+    
+    // Connect to readyRead signal for async reading
+    connect(&serial, &QSerialPort::readyRead, this, &SerialPort::onRead);
+    
+    // Check if data is already available
+    if (serial.bytesAvailable() > 0) {
+        onRead();
+    }
+    
+    return 0; // Success starting async operation
 }
 
-void SerialPort::onRead(const boost::system::error_code &ec, size_t bytesRead)
+void SerialPort::onRead()
 {
-    if (ec)
-    {
-        std::cerr << "Read error: " << ec.message() << std::endl;
-        readCb(-1);
+    qDebug() << "SerialPort::onRead()";
+
+    if (!asyncBuffer || !readCb) {
+        return;
+    }
+    
+    qint64 available = serial.bytesAvailable();
+    qDebug() << "bytesAvailable =" << available;
+    if (available <= 0) {
         return;
     }
 
-    readCb(bytesRead);
+    int toRead = qMin(static_cast<int>(available), asyncBufferSize);
+    qint64 actuallyRead = serial.read(asyncBuffer, toRead);
+    qDebug() << "actuallyRead =" << actuallyRead;
+
+    QByteArray data(asyncBuffer, actuallyRead);
+
+    // Print read data as hex
+    QByteArray asHex = data.toHex();
+    for(int i = 2, j = 0; i + j < asHex.size(); i += 2, j++) {
+        asHex.insert(i + j, ' ');
+    }
+    qDebug() << asHex;
+    
+    // Disconnect signal to prevent further calls
+    serial.disconnect(this);
+    
+    // Call callback with number of bytes read
+    auto callback = readCb;
+    
+    // Reset state
+    asyncBuffer = nullptr;
+    asyncBufferSize = 0;
+    readCb = nullptr;
+    
+    // Execute callback
+    callback(actuallyRead);
 }
 
-int SerialPort::asyncReadWithTimeout(char *buf, int size,
-    std::function<void (int)> cb, int timeout)
+int SerialPort::asyncReadWithTimeout(char *buf, int size, std::function<void(int)> cb, int timeout)
 {
-    if (!port || !port->is_open())
-    {
-        std::cerr << "Port is not opened" << std::endl;
+    qDebug() << "SerialPort::asyncReadWithTimeout(buf," << size << "," << timeout << " sec)";
+
+    if (!serial.isOpen() || !buf || size <= 0 || timeout <= 0) {
         return -1;
     }
-
+    
+    // Store async read parameters
+    asyncBuffer = buf;
+    asyncBufferSize = size;
     readCb = cb;
-
-    timer->expires_from_now(boost::posix_time::seconds(timeout));
-    timer->async_wait(boost::bind(&SerialPort::onTimeout, this,
-        boost::asio::placeholders::error));
-
-    port->async_read_some(boost::asio::buffer(buf, size),
-        boost::bind(&SerialPort::onReadWithTimeout, this,
-        boost::asio::placeholders::error,
-        boost::asio::placeholders::bytes_transferred));
-
-    if (!thread)
-    {
-        thread = thread_ptr(new boost::thread(boost::bind(&boost::asio::
-            io_service::run, &ioService)));
+    
+    // Connect to readyRead signal for async reading with timeout
+    connect(&serial, &QSerialPort::readyRead, this, &SerialPort::onReadWithTimeout);
+    
+    // Start timeout timer
+    timeoutTimer->start(timeout * 1000);
+    
+    // Check if data is already available
+    if (serial.bytesAvailable() > 0) {
+        onReadWithTimeout();
     }
-
+    
     return 0;
 }
 
-void SerialPort::onReadWithTimeout(const boost::system::error_code &ec,
-    size_t bytesRead)
+void SerialPort::onReadWithTimeout()
 {
-    timer->cancel();
+    qDebug() << "SerialPort::onReadWithTimeout()";
 
-    if (ec)
-    {
-        std::cerr << "Read error: " << ec.message() << std::endl;
-        readCb(-1);
+    if (!asyncBuffer || !readCb) {
+        return;
+    }
+    
+    // Check available data
+    qint64 available = serial.bytesAvailable();
+    if (available <= 0) {
+        qDebug() << "bytesAvailable =" << available;
         return;
     }
 
-    readCb(bytesRead);
+    // Disconnect signal to prevent further calls and stop timeout
+    serial.disconnect(this);
+    timeoutTimer->stop();
+
+    int toRead = qMin(static_cast<int>(available), asyncBufferSize);
+    qint64 actuallyRead = serial.read(asyncBuffer, toRead);
+    qDebug() << "bytesAvailable =" << available << ", toRead =" << toRead << ", actuallyRead =" << actuallyRead;
+    
+    QByteArray data(asyncBuffer, actuallyRead);
+
+    // Print read data as hex
+    QByteArray asHex = data.toHex();
+    for(int i = 2, j = 0; i + j < asHex.size(); i += 2, j++) {
+        asHex.insert(i + j, ' ');
+    }
+    qDebug() << asHex;
+
+    // Call callback with number of bytes read
+    auto callback = readCb;
+
+    // Reset state
+    asyncBuffer = nullptr;
+    asyncBufferSize = 0;
+    readCb = nullptr;
+        
+    // Execute callback
+    callback(actuallyRead);
 }
 
-void SerialPort::onTimeout(const boost::system::error_code &e)
+void SerialPort::onTimeout()
 {
-    if (!e)
-    {
-        std::cerr << "Read timeout: " << e.message() << std::endl;
-        port->cancel();
-        readCb(-1);
+    qDebug() << "SerialPort::onTimeout()";
+
+    if (!readCb) {
+        return;
     }
-    else if (e != boost::asio::error::operation_aborted)
-        std::cerr << "Timer setup error: " << e.message() << std::endl;
+    
+    // Disconnect signal to prevent further calls
+    serial.disconnect(this);
+    
+    // Call callback with number of bytes read so far (may be partial)
+    auto callback = readCb;
+    
+    // Reset state
+    asyncBuffer = nullptr;
+    asyncBufferSize = 0;
+    readCb = nullptr;
+    
+    // Execute callback
+    callback(-1);
 }
 
 bool SerialPort::start(const char *portName, int baudRate)
 {
-    boost::system::error_code ec;
+    qDebug() << "SerialPort::start(" << portName << "," << baudRate << ")";
 
-    if (port)
-    {
-        std::cerr << "Port is already opened" << std::endl;
+    if (serial.isOpen()) {
+        qDebug() << "Port already opened, closing first";
+        serial.close();
+    }
+    
+    serial.setPortName(QString::fromUtf8(portName));
+    serial.setBaudRate(baudRate);
+    serial.setDataBits(QSerialPort::Data8);
+    serial.setParity(QSerialPort::NoParity);
+    serial.setStopBits(QSerialPort::OneStop);
+    serial.setFlowControl(QSerialPort::NoFlowControl);
+    
+    if (!serial.open(QIODevice::ReadWrite)) {
+        qDebug() << "Failed to open serial port:" << serial.errorString();
         return false;
     }
-
-    port = serial_port_ptr(new boost::asio::serial_port(ioService));
-    port->open(portName, ec);
-    if (ec)
-    {
-        std::cerr << "Failed to open " << portName << ": " << ec.message() <<
-            std::endl;
-        port = nullptr;
-        return false;
-    }
-
-    port->set_option(boost::asio::serial_port_base::baud_rate(baudRate));
-    port->set_option(boost::asio::serial_port_base::character_size(8));
-    port->set_option(boost::asio::serial_port_base::
-        stop_bits(boost::asio::serial_port_base::stop_bits::one));
-    port->set_option(boost::asio::serial_port_base::
-        parity(boost::asio::serial_port_base::parity::none));
-    port->set_option(boost::asio::serial_port_base::
-        flow_control(boost::asio::serial_port_base::flow_control::none));
-
+    
     return true;
 }
 
 void SerialPort::stop()
 {
-    if (timer)
-        timer->cancel();
+    qDebug() << "SerialPort::stop()";
 
-    if (port)
-    {
-        port->cancel();
-        port->close();
-        port.reset();
-        port = nullptr;
+    // Stop any ongoing async operations
+    timeoutTimer->stop();
+    serial.disconnect();
+    
+    if (serial.isOpen()) {
+        serial.close();
     }
-
-    ioService.stop();
-    ioService.reset();
-
-    if (thread)
-        thread = nullptr;
+    
+    // Reset async state
+    asyncBuffer = nullptr;
+    asyncBufferSize = 0;
+    readCb = nullptr;
 }

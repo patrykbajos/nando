@@ -37,6 +37,9 @@ void Reader::init(const QString &portName, qint32 baudRate, SyncBuffer *rbuf,
     bytesRead = 0;
     bytesReadNotified = 0;
     offset = 0;
+
+    qDebug() << "Reader::init(): rlen=" << rlen << ", wlen=" << wlen << ", isSkipBB=" << isSkipBB
+        << ", isReadLess=" << isReadLess;
 }
 
 int Reader::write(const uint8_t *data, uint32_t len)
