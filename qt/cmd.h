@@ -25,19 +25,19 @@ enum
     CMD_FW_UPDATE_E      = 0x0c
 };
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     uint8_t code;
 } Cmd;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     uint8_t skipBB : 1;
     uint8_t incSpare : 1;
     uint8_t enableHwEcc: 1;
 } CmdFlags;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     Cmd cmd;
     uint64_t addr;
@@ -45,7 +45,7 @@ typedef struct __attribute__((__packed__))
     CmdFlags flags;
 } EraseCmd;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     Cmd cmd;
     uint64_t addr;
@@ -53,7 +53,7 @@ typedef struct __attribute__((__packed__))
     CmdFlags flags;
 } ReadCmd;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     Cmd cmd;
     uint64_t addr;
@@ -61,18 +61,18 @@ typedef struct __attribute__((__packed__))
     CmdFlags flags;
 } WriteStartCmd;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     Cmd cmd;
     uint8_t len;
 } WriteDataCmd;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     Cmd cmd;
 } WriteEndCmd;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     Cmd cmd;
     uint8_t hal;
@@ -99,14 +99,14 @@ typedef enum
     STATUS_PROGRESS  = 0x05,
 } StatusData;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     uint8_t major;
     uint8_t minor;
     uint16_t build;
 } FwVersion;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     uint8_t makerId;
     uint8_t deviceId;
@@ -115,19 +115,19 @@ typedef struct __attribute__((__packed__))
     uint8_t fifthId;
 } ChipId;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     uint8_t code;
     uint8_t info;
 } RespHeader;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     RespHeader header;
     FwVersion version;
 } RespVersion;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     RespHeader header;
     ChipId nandId;
@@ -135,28 +135,28 @@ typedef struct __attribute__((__packed__))
 
 /* BB, write ack and error responses are aligned to the same size to avoid
  * receiver wait for additional data */
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     RespHeader header;
     uint64_t addr;
     uint32_t size;
 } RespBadBlock;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     RespHeader header;
     uint64_t ackBytes;
     uint8_t dummy[4];
 } RespWriteAck;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     RespHeader header;
     uint8_t errCode;
     uint8_t dummy[11];
 } RespError;
 
-typedef struct __attribute__((__packed__))
+typedef struct __attribute__((gcc_struct,__packed__))
 {
     RespHeader header;
     uint64_t progress;
