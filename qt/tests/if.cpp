@@ -1,7 +1,7 @@
 #include <QObject>
 #include <QTest>
 
-#include "../cmd.h"
+#include "io/cmd.h"
 
 class InterfaceTest: public QObject
 {

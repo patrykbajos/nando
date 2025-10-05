@@ -3,17 +3,6 @@
  *  it under the terms of the GNU General Public License version 3.
  */
 
-#include "main_window.h"
-#include "ui_main_window.h"
-#include "settings_programmer_dialog.h"
-#include "parallel_chip_db_dialog.h"
-#include "spi_chip_db_dialog.h"
-#include "firmware_update_dialog.h"
-#include "parallel_chip_db.h"
-#include "spi_chip_db.h"
-#include "logger.h"
-#include "about_dialog.h"
-#include "settings.h"
 #include <QDebug>
 #include <QFileDialog>
 #include <QFile>
@@ -23,6 +12,20 @@
 #include <memory>
 #include <QTimer>
 #include <QTime>
+
+#include "main_window.h"
+#include "ui_main_window.h"
+#include "settings.h"
+#include "logger.h"
+
+#include "dialogs/settings_programmer_dialog.h"
+#include "dialogs/parallel_chip_db_dialog.h"
+#include "dialogs/spi_chip_db_dialog.h"
+#include "dialogs/firmware_update_dialog.h"
+#include "dialogs/about_dialog.h"
+
+#include "db/parallel/parallel_chip_db.h"
+#include "db/spi/spi_chip_db.h"
 
 #define HEADER_ADDRESS_WIDTH 80
 #define HEADER_HEX_WIDTH 340

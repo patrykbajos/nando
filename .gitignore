@@ -9,8 +9,9 @@ firmware/obj/
 build*
 CMakeUserPresets.json
 
-# Qt
+# Qt Creator
 *.pro.user*
+qt/bin
 
 # KiCad
 *-backups

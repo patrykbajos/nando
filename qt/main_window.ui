@@ -14,8 +14,8 @@
    <string>NANDO Programmer</string>
   </property>
   <property name="windowIcon">
-   <iconset resource="icons.qrc">
-    <normaloff>:/icons/img/app_icon.ico</normaloff>:/icons/img/app_icon.ico</iconset>
+   <iconset resource="res/nando.qrc">
+    <normaloff>:/icons/app.ico</normaloff>:/icons/app.ico</iconset>
   </property>
   <widget class="QWidget" name="centralWidget">
    <property name="autoFillBackground">
@@ -455,12 +455,12 @@
   <customwidget>
    <class>DataViewer</class>
    <extends>QWidget</extends>
-   <header>dataviewer.h</header>
+   <header>ui/dataviewer.h</header>
    <container>1</container>
   </customwidget>
  </customwidgets>
  <resources>
-  <include location="icons.qrc"/>
+  <include location="res/nando.qrc"/>
  </resources>
  <connections/>
 </ui>

@@ -12,8 +12,8 @@
 #include "writer.h"
 #include "reader.h"
 #include "cmd.h"
-#include "parallel_chip_db.h"
-#include "spi_chip_db.h"
+#include "db/parallel/parallel_chip_db.h"
+#include "db/spi/spi_chip_db.h"
 #include "serial_port.h"
 
 using namespace std;

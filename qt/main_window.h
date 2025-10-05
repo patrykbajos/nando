@@ -6,12 +6,13 @@
 #ifndef MAIN_WINDOW_H
 #define MAIN_WINDOW_H
 
-#include "programmer.h"
-#include "parallel_chip_db.h"
-#include "spi_chip_db.h"
 #include <QMainWindow>
 #include <QVector>
 #include <QElapsedTimer>
+
+#include "io/programmer.h"
+#include "db/parallel/parallel_chip_db.h"
+#include "db/spi/spi_chip_db.h"
 
 namespace Ui {
 class MainWindow;

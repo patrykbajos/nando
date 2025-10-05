@@ -6,7 +6,7 @@
 #ifndef SPI_CHIP_INFO_H
 #define SPI_CHIP_INFO_H
 
-#include "chip_info.h"
+#include "db/chip_info.h"
 
 class SpiChipInfo : public ChipInfo
 {

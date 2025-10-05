@@ -6,7 +6,7 @@
 #ifndef SPI_CHIP_DB_DALOG_H
 #define SPI_CHIP_DB_DALOG_H
 
-#include "spi_chip_db_table_model.h"
+#include "db/spi/spi_chip_db_table_model.h"
 #include <QDialog>
 #include <QSortFilterProxyModel>
 

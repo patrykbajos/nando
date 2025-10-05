@@ -6,7 +6,7 @@
 #ifndef PARALLEL_CHIP_DB_DALOG_H
 #define PARALLEL_CHIP_DB_DALOG_H
 
-#include "parallel_chip_db_table_model.h"
+#include "db/parallel/parallel_chip_db_table_model.h"
 #include <QDialog>
 #include <QSortFilterProxyModel>
 

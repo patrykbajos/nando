@@ -23,63 +23,64 @@ RCC_DIR = ../build/rcc
 UI_DIR = ../build/ui
 unix:OBJECTS_DIR = ../build/o/unix
 
-SOURCES += main.cpp\
-    chip_db.cpp \
-    chip_info.cpp \
+SOURCES += \
+    main.cpp \
     main_window.cpp \
-    parallel_chip_db.cpp \
-    parallel_chip_db_dialog.cpp \
-    parallel_chip_db_table_model.cpp \
-    parallel_chip_info.cpp \
-    programmer.cpp \
     logger.cpp \
-    dataviewer.cpp \
-    serial_port.cpp \
-    spi_chip_db.cpp \
-    spi_chip_db_dialog.cpp \
-    spi_chip_db_table_model.cpp \
-    spi_chip_info.cpp \
-    writer.cpp \
-    reader.cpp \
-    settings_programmer_dialog.cpp \
-    err.cpp \
-    about_dialog.cpp \
-    firmware_update_dialog.cpp \
-    clickcombobox.cpp
+    ui/clickcombobox.cpp \
+    ui/dataviewer.cpp \
+    dialogs/about_dialog.cpp \
+    dialogs/firmware_update_dialog.cpp \
+    dialogs/settings_programmer_dialog.cpp \
+    dialogs/parallel_chip_db_dialog.cpp \
+    dialogs/spi_chip_db_dialog.cpp \
+    db/chip_db.cpp \
+    db/chip_info.cpp \
+    db/parallel/parallel_chip_db.cpp \
+    db/parallel/parallel_chip_db_table_model.cpp \
+    db/parallel/parallel_chip_info.cpp \
+    db/spi/spi_chip_db.cpp \
+    db/spi/spi_chip_db_table_model.cpp \
+    db/spi/spi_chip_info.cpp \
+    io/programmer.cpp \
+    io/err.cpp \
+    io/serial_port.cpp \
+    io/reader.cpp \
+    io/writer.cpp
 
 HEADERS += main_window.h \
-    chip_db.h \
-    chip_info.h \
-    parallel_chip_db.h \
-    parallel_chip_db_dialog.h \
-    parallel_chip_db_table_model.h \
-    parallel_chip_info.h \
-    programmer.h \
-    logger.h \
-    dataviewer.h \
-    cmd.h \
-    serial_port.h \
-    spi_chip_db.h \
-    spi_chip_db_dialog.h \
-    spi_chip_db_table_model.h \
-    spi_chip_info.h \
-    sync_buffer.h \
-    writer.h \
-    reader.h \
-    settings_programmer_dialog.h \
-    err.h \
-    about_dialog.h \
     version.h \
-    firmware_update_dialog.h \
     settings.h \
-    clickcombobox.h
+    logger.h \
+    ui/dataviewer.h \
+    ui/clickcombobox.h \
+    dialogs/about_dialog.h \
+    dialogs/firmware_update_dialog.h \
+    dialogs/settings_programmer_dialog.h \
+    dialogs/parallel_chip_db_dialog.h \
+    dialogs/spi_chip_db_dialog.h \
+    db/chip_db.h \
+    db/chip_info.h \
+    db/parallel/parallel_chip_db.h \
+    db/parallel/parallel_chip_db_table_model.h \
+    db/parallel/parallel_chip_info.h \
+    db/spi/spi_chip_db.h \
+    db/spi/spi_chip_db_table_model.h \
+    db/spi/spi_chip_info.h \
+    io/programmer.h \
+    io/sync_buffer.h \
+    io/cmd.h \
+    io/err.h \
+    io/serial_port.h \
+    io/reader.h \
+    io/writer.h
 
 FORMS += main_window.ui \
-    parallel_chip_db_dialog.ui \
-    settings_programmer_dialog.ui \
-    about_dialog.ui \
-    firmware_update_dialog.ui \
-    spi_chip_db_dialog.ui
+    dialogs/parallel_chip_db_dialog.ui \
+    dialogs/settings_programmer_dialog.ui \
+    dialogs/about_dialog.ui \
+    dialogs/firmware_update_dialog.ui \
+    dialogs/spi_chip_db_dialog.ui
 
 QMAKE_CXXFLAGS += -std=c++11 -Wextra -Werror
 DEFINES_RELEASE += DQT_NO_DEBUG_OUTPUT
@@ -96,6 +97,6 @@ install_conf.files += $$PWD/nando_parallel_chip_db.csv \
 INSTALLS += install_conf
 
 RESOURCES += \
-    icons.qrc
+    res/nando.qrc
 
-RC_ICONS = img/app_icon.ico
+RC_ICONS = res/icons/app.ico

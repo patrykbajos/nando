@@ -6,7 +6,7 @@
 #ifndef SPI_CHIP_DB_H
 #define SPI_CHIP_DB_H
 
-#include "chip_db.h"
+#include "db/chip_db.h"
 #include "spi_chip_info.h"
 
 #include <cstdint>

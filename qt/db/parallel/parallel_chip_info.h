@@ -3,37 +3,16 @@
  *  it under the terms of the GNU General Public License version 3.
  */
 
-#ifndef PARALLEL_CHIP_DB_H
-#define PARALLEL_CHIP_DB_H
+#ifndef PARALLEL_CHIP_INFO_H
+#define PARALLEL_CHIP_INFO_H
 
-#include "chip_db.h"
-#include "parallel_chip_info.h"
+#include "db/chip_info.h"
 
-#include <cstdint>
-#include <QString>
-#include <QObject>
-#include <QVector>
-#include <QFile>
-
-class ParallelChipDb : public ChipDb
+class ParallelChipInfo : public ChipInfo
 {
-private:
-    QString dbFileName = "nando_parallel_chip_db.csv";
-
-protected:
-    QString getDbFileName() override;
-    ChipInfo *stringToChipInfo(const QString &s) override;
-    int chipInfoToString(ChipInfo *chipInfo, QString &s) override;
-
 public:
     enum
     {
-        CHIP_PARAM_NAME,
-        CHIP_PARAM_PAGE_SIZE,
-        CHIP_PARAM_BLOCK_SIZE,
-        CHIP_PARAM_TOTAL_SIZE,
-        CHIP_PARAM_SPARE_SIZE,
-        CHIP_PARAM_BB_MARK_OFF,
         CHIP_PARAM_T_CS,
         CHIP_PARAM_T_CLS,
         CHIP_PARAM_T_ALS,
@@ -72,16 +51,28 @@ public:
         CHIP_PARAM_NUM,
     };
 
-    explicit ParallelChipDb();
-    virtual ~ParallelChipDb();
+private:
+    typedef struct
+    {
+        uint8_t setupTime;
+        uint8_t waitSetupTime;
+        uint8_t holdSetupTime;
+        uint8_t hiZSetupTime;
+        uint8_t clrSetupTime;
+        uint8_t arSetupTime;
+    } StmParams;
 
-    int getIdByChipId(uint32_t id1, uint32_t id2, uint32_t id3, uint32_t id4,
-        uint32_t id5);
-    QString getNameByChipId(uint32_t id1, uint32_t id2,
-        uint32_t id3, uint32_t id4, uint32_t id5) override;
-    quint64 getChipParam(int chipIndex, int paramIndex);
-    int setChipParam(int chipIndex, int paramIndex, quint64 paramValue);
+    QByteArray halConf;
+    quint64 params[CHIP_PARAM_NUM] = {};
+
+    void chipInfoToStmParams(StmParams *stmParams);
+
+public:
+    ParallelChipInfo();
+    virtual ~ParallelChipInfo();
+    const QByteArray &getHalConf() override;
+    quint64 getParam(uint32_t num) override;
+    int setParam(uint32_t num, quint64 value) override;
 };
 
-#endif // PARALLEL_CHIP_DB_H
-
+#endif // PARALLEL_CHIP_INFO_H
